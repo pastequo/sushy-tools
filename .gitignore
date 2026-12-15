@@ -8,6 +8,8 @@
 *.egg-info
 dist
 build
+!/build/
+!/build/**
 eggs
 parts
 bin

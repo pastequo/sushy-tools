@@ -1,0 +1,11 @@
+.stestr
+.tox
+.venv
+**/__pycache__
+*.py[cod]
+.coverage*
+cover
+doc/build
+releasenotes/build
+
+# Keep .git so PBR can derive the package version from the checkout.
