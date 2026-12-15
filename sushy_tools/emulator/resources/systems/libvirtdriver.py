@@ -632,12 +632,23 @@ class LibvirtDriver(AbstractSystemsDriver):
         """
         os_element.set('firmware', self.BOOT_MODE_AUTO_FW_MAP[boot_mode])
 
-        # Delete the secure-boot feature element
+        nvram_element = os_element.find('nvram')
+        nvram_path = nvram_element.text if nvram_element is not None else None
+
+        # Delete firmware selections resolved by libvirt so it can select
+        # firmware compatible with the new feature request.
+        for element in os_element.findall('loader'):
+            os_element.remove(element)
+        for element in os_element.findall('nvram'):
+            os_element.remove(element)
+
+        # Delete the secure boot feature elements
         try:
             firmware_element = os_element.findall('firmware').pop()
-            for e in firmware_element.findall('.feature'
-                                              '[@name="secure-boot"]'):
-                firmware_element.remove(e)
+            for name in ('secure-boot', 'enrolled-keys'):
+                for element in firmware_element.findall(
+                        '.feature[@name="%s"]' % name):
+                    firmware_element.remove(element)
         except IndexError:
             firmware_element = None
 
@@ -647,14 +658,22 @@ class LibvirtDriver(AbstractSystemsDriver):
         if firmware_element is None:
             firmware_element = ET.SubElement(os_element, 'firmware')
 
-        if secure:
-            secure_boot_element = ET.SubElement(firmware_element, 'feature')
-            secure_boot_element.set('name', 'secure-boot')
-            secure_boot_element.set('enabled', 'yes')
-        else:
-            secure_boot_element = ET.SubElement(firmware_element, 'feature')
-            secure_boot_element.set('name', 'secure-boot')
-            secure_boot_element.set('enabled', 'no')
+        enabled = 'yes' if secure else 'no'
+        for name in ('secure-boot', 'enrolled-keys'):
+            feature_element = ET.SubElement(firmware_element, 'feature')
+            feature_element.set('name', name)
+            feature_element.set('enabled', enabled)
+
+        if nvram_path:
+            nvram_file = os.path.basename(nvram_path)
+            for suffix in ['.secboot.fd', '.nosecboot.fd', '.fd']:
+                if nvram_file.endswith(suffix):
+                    nvram_file = nvram_file[:-len(suffix)]
+
+            nvram_suffix = '.secboot.fd' if secure else '.nosecboot.fd'
+            nvram_element = ET.SubElement(os_element, 'nvram')
+            nvram_element.text = os.path.join(os.path.dirname(nvram_path),
+                                              nvram_file + nvram_suffix)
 
     def _build_os_element_fw_manualselection(self, boot_mode, secure,
                                              os_element, loader_type):

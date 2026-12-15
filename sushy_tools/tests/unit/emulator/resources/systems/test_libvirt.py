@@ -1832,6 +1832,15 @@ class LibvirtDriverTestCase(base.BaseTestCase):
             './firmware/feature[@name="secure-boot"]')
         self.assertEqual('secure-boot', secure_boot[0].get('name'))
         self.assertEqual('yes', secure_boot[0].get('enabled'))
+        enrolled_keys = os_element.findall(
+            './firmware/feature[@name="enrolled-keys"]')
+        self.assertEqual('yes', enrolled_keys[0].get('enabled'))
+        self.assertIsNone(os_element.find('loader'))
+        nvram = os_element.find('nvram')
+        self.assertEqual({}, nvram.attrib)
+        self.assertEqual(
+            '/var/lib/libvirt/nvram/QEmu-fedora-i686_VARS.secboot.fd',
+            nvram.text)
         conn_mock.defineXML.assert_called_once_with(mock.ANY)
 
     @mock.patch('libvirt.open', autospec=True)
@@ -1856,4 +1865,13 @@ class LibvirtDriverTestCase(base.BaseTestCase):
             './firmware/feature[@name="secure-boot"]')
         self.assertEqual('secure-boot', secure_boot[0].get('name'))
         self.assertEqual('no', secure_boot[0].get('enabled'))
+        enrolled_keys = os_element.findall(
+            './firmware/feature[@name="enrolled-keys"]')
+        self.assertEqual('no', enrolled_keys[0].get('enabled'))
+        self.assertIsNone(os_element.find('loader'))
+        nvram = os_element.find('nvram')
+        self.assertEqual({}, nvram.attrib)
+        self.assertEqual(
+            '/var/lib/libvirt/nvram/QEmu-fedora-i686_VARS.nosecboot.fd',
+            nvram.text)
         conn_mock.defineXML.assert_called_once_with(mock.ANY)

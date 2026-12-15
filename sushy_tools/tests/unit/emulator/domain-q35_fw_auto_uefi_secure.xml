@@ -8,7 +8,10 @@
     <type arch="x86_64" machine="q35">hvm</type>
     <firmware>
       <feature enabled="yes" name="secure-boot"/>
+      <feature enabled="yes" name="enrolled-keys"/>
     </firmware>
+    <loader readonly="yes" type="pflash">/usr/share/OVMF/OVMF_CODE.secboot.fd</loader>
+    <nvram template="/usr/share/OVMF/OVMF_VARS.secboot.fd">/var/lib/libvirt/nvram/QEmu-fedora-i686_VARS.secboot.fd</nvram>
     <boot dev="disk"/>
   </os>
   <devices>
